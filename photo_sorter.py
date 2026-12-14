@@ -51,3 +51,12 @@ def get_photo_date(file: Path) -> str | None:
     for meta_data in found_meta_data:
       if meta_data is not None:
         return meta_data
+
+#main
+
+source_dir = input("Please enter the path to your source directory: ")
+
+found_files = find_photo_files(source_dir, normalized_extensions)
+
+for item in found_files:
+  exif_date = get_photo_date(item)
