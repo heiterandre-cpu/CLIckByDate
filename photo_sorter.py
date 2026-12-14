@@ -22,3 +22,32 @@ def find_photo_files(source_dir:Path, extensions:list) -> list:
   print(source_dir.resolve())
   print(source_dir.exists())
   print(source_dir)
+
+  #Schritt 2: Aufnahmedatum ermitteln (mit Fallback)
+
+def get_photo_date(file: Path) -> str | None:
+  ''' liefert datetime, datetimedigitized oder datetimeoriginal zurück falls vorhanden '''
+  found_meta_data = []
+  with Image.open(file) as img:
+    exif_data = img.getexif() #lädt exif daten
+    if not exif_data:
+     pass
+    if exif_data:
+      ifd_tag = exif_data.get_ifd(ExifTags.IFD.Exif)
+      date_time_original = ifd_tag.get(36867) #oder 0x9003 #liefert sub ifd tag
+      print(type(exif_data))
+      print(exif_data)
+      print(date_time_original)
+      found_meta_data.append(date_time_original)
+    if ifd_tag:
+      date_time_digitized = ifd_tag.get(36868) #liefert sub ifd tag
+      found_meta_data.append(date_time_digitized)
+    if ifd_tag:
+      date_time = exif_data.get(306) #liefert ifd tag (nicht sub ifd tag)
+      found_meta_data.append(date_time)
+    else:
+      datetime = dt.fromtimestamp(file.stat().st_mtime) #fallback falls kein exif vorhanden
+      found_meta_data.append(date_time)
+    for meta_data in found_meta_data:
+      if meta_data is not None:
+        return meta_data
