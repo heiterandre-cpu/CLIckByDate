@@ -10,9 +10,8 @@ normalized_extensions = {ext.lower() for ext in EXTENSION_LIST}
 date_format = '%Y:%m:%d %H:%M:%S'
 
 
-
 def find_photo_files(source_dir:Path, extensions:list) -> list:
-  '''findet Dateien mit den Endungen aus ser EXTENSION_LIST '''
+  '''findet Dateien mit den Endungen aus der EXTENSION_LIST '''
 
   files = []
 
@@ -24,10 +23,10 @@ def find_photo_files(source_dir:Path, extensions:list) -> list:
 
   return sorted(files) # gibt alle gefundenen dateien als liste zurück
 
-  #Schritt 2: Aufnahmedatum ermitteln (mit Fallback)
+#Schritt 2: Aufnahmedatum ermitteln (mit Fallback)
 
 def get_photo_date(file: Path) -> dt:
-  ''' liefert datetime, datetimedigitized oder datetimeoriginal zurück falls vorhanden '''
+  ''' liefert die Metadaten: datetime, datetimedigitized oder datetimeoriginal zurück falls vorhanden '''
 
   found_meta_data_dict = {} #dictionary
 
@@ -43,11 +42,11 @@ def get_photo_date(file: Path) -> dt:
       date_time_original = ifd_tag.get(36867) #oder 0x9003 #liefert sub ifd tag
       found_meta_data_dict["date_time_original"] = date_time_original
 
-    if ifd_tag != None:
+    if ifd_tag is not None:
       date_time_digitized = ifd_tag.get(36868) #liefert sub ifd tag
       found_meta_data_dict["date_time_digitized"] = date_time_digitized
 
-    if ifd_tag != None:
+    if ifd_tag is not None:
       date_time = exif_data.get(306) #liefert ifd tag (nicht sub ifd tag)
       found_meta_data_dict["date_of_file_change"] = date_time
  
@@ -60,17 +59,15 @@ def get_photo_date(file: Path) -> dt:
 
         try: #try except falls meta-data vorhanden aber leer oder zB. im falschen format hinterlegt ist
           meta_datetimeoriginal = dt.strptime(meta_cleaned, date_format)
-          print(meta_datetimeoriginal)
+          #print(meta_datetimeoriginal)
           return meta_datetimeoriginal
         except ValueError:
-          date_time = dt.fromtimestamp(file.stat().st_mtime)
-          return date_time
+          continue
   
-    else:
-      date_time = dt.fromtimestamp(file.stat().st_mtime) #fallback falls kein exif vorhanden
-      meta_data_dict["date_of_file_change"] = date_time
-      print(date_time)
-      return date_time
+    date_time = dt.fromtimestamp(file.stat().st_mtime) #fallback falls kein exif vorhanden
+    meta_data_dict["date_of_file_change"] = date_time
+    #print(date_time)
+    return date_time
 
 #main
 
@@ -79,7 +76,4 @@ source_dir = input("Please enter the path to your source directory: ")
 found_files = find_photo_files(source_dir, normalized_extensions)
 
 for file in found_files:
-  get_photo_date(file)
-  #print(type(get_photo_date(file)))
-  
-
+  print(get_photo_date(file))
