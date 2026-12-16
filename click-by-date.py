@@ -1,16 +1,17 @@
 from pathlib import Path
 from PIL import ExifTags, Image
 from datetime import datetime as dt
+import shutil
 
-#Schritt 1: Dateien finden & filtern
 
-EXTENSION_LIST = [".jpg", ".jpeg", ".JPG", ".CR2", ".cr2", ".png", ".gif"]
-normalized_extensions = {ext.lower() for ext in EXTENSION_LIST}
+EXTENSION_LIST = [".jpg", ".jpeg", ".JPG", ".CR2", ".cr2", ".png", ".gif"] #, ".nef", ".NEF"
+normalized_extensions = [ext.lower() for ext in EXTENSION_LIST]
 
 date_format = '%Y:%m:%d %H:%M:%S'
 
+#Schritt 1: Dateien finden & filtern
 
-def find_photo_files(source_dir:Path, extensions:list) -> list:
+def find_photo_files(source_dir:str|Path, extensions:list) -> list:
   '''findet Dateien mit den Endungen aus der EXTENSION_LIST '''
 
   files = []
@@ -69,11 +70,52 @@ def get_photo_date(file: Path) -> dt:
     #print(date_time)
     return date_time
 
+# Schritt 3: Zielordner erstellen, bennen und Dateien hinverschieben
+
+def create_folder_datetimeoriginal(source_dir: str|Path):
+  
+  destination_dir = str(Path(source_dir).expanduser())
+  path = Path(destination_dir + "/sorted_by_original_date")
+  path.mkdir(parents=True, exist_ok=True)
+  return path
+
+def move_files(created_folder:Path, found_files:list):  
+  '''Verschiebt die gefundenen Dateien in den Zielordner (mit Namenskollisionslogik)'''
+  if created_folder:                                    
+    
+    for file in found_files:                            
+      date = get_photo_date(file)                       
+      #print(file)
+      source_path = file                                
+      date = date.strftime("%Y-%m-%d")                  # Formatiert das Datum als Ordnernamen im Format JJJJ-MM-TT
+      subfolder = Path(created_folder/date)             
+      subfolder.mkdir(parents=True, exist_ok=True)      
+      destination_path = Path(created_folder/date/file.name) 
+ 
+      if destination_path.exists():                     # Prüft, ob am Zielort schon eine Datei mit diesem Namen liegt (Namenskollision)
+        target_path = destination_path                  
+        counter = 1                                     
+        while target_path.exists():                     # Wiederholt die Suche, solange der aktuelle Kandidatenpfad schon belegt ist
+          target_path = destination_path.with_name(target_path.stem + f"_{counter}" + target_path.suffix) # Baut im selben Zielordner einen neuen Pfad mit angehängtem Zähler
+          counter += 1                                  
+        shutil.move(source_path, target_path)           
+      else:
+        shutil.move(source_path, destination_path)      
+  else:
+    pass
+
+
+
+
+
 #main
 
 source_dir = input("Please enter the path to your source directory: ")
 
 found_files = find_photo_files(source_dir, normalized_extensions)
 
-for file in found_files:
-  print(get_photo_date(file))
+# for file in found_files:
+#   date = get_photo_date(file)
+
+created_folder = create_folder_datetimeoriginal(source_dir)
+move_files(created_folder, found_files)
